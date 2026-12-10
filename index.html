@@ -1190,10 +1190,6 @@
         <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
       </div>
       <button type="button" id="searchBtn">🔍 Search</button>
-      <label class="drive-search-option" for="searchGoogleDrive">
-        <input type="checkbox" id="searchGoogleDrive" />
-        <span id="searchGoogleDriveLabel">Search in Files by Google Drive</span>
-      </label>
     </form>
   </div>
   <div class="header header-rest">
@@ -1203,7 +1199,6 @@
         <div id="advancedSearchMenu" class="advanced-menu" style="display:none;">
           <button type="button" id="scanBtn" class="advanced-menu-item">📷 Scan Barcode/QR</button>
           <button type="button" id="ocrBtn" class="advanced-menu-item">🔎 Scan Number (OCR)</button>
-          <button type="button" id="testDeconentBtn" class="advanced-menu-item">📁 Test Documents</button>
           <button type="button" id="importantLinksBtn" class="advanced-menu-item">🔗 Links</button>
           <button type="button" id="uploadBtn" class="advanced-menu-item">⬆️ Upload</button>
         </div>
@@ -1368,8 +1363,6 @@
   const selectionSearchGo = document.getElementById('selectionSearchGo');
   const selectionSearchClose = document.getElementById('selectionSearchClose');
   const searchBtn = document.getElementById('searchBtn');
-  const searchGoogleDrive = document.getElementById('searchGoogleDrive');
-  const searchGoogleDriveLabel = document.getElementById('searchGoogleDriveLabel');
   const qSearchIcon = document.getElementById('qSearchIcon');
   const statusEl = document.getElementById('statusText');
   const spinnerEl = document.getElementById('spinner');
@@ -1390,7 +1383,6 @@
   const linksModalTitle = document.getElementById('linksModalTitle');
   const previewModalTitle = document.getElementById('previewModalTitle');
   const importantLinksBtn = document.getElementById('importantLinksBtn');
-  const testDeconentBtn = document.getElementById('testDeconentBtn');
   const importantInstructionsBtn = document.getElementById('importantInstructionsBtn');
   const previewModalClose = document.getElementById('previewModalClose');
   const previewIcon = document.getElementById('previewIcon');
@@ -1430,7 +1422,7 @@
   // ===== نظام اللغتين (عربي/إنجليزي) - كل نصوص الواجهة متجمعة هنا =====
   const I18N = {
     en: {
-      searchPlaceholder: 'Type your search term',
+      searchPlaceholder: 'Type your search term  (=term to search inside files)',
       clearSearchAria: 'Clear search',
       searchIconAria: 'Search',
       searchBtn: '🔍 Search',
@@ -1525,7 +1517,7 @@
       tapToReindex: 'Tap to re-index'
     },
     ar: {
-      searchPlaceholder: 'اكتب كلمة البحث',
+      searchPlaceholder: 'اكتب كلمة البحث  (=كلمة للبحث داخل الملفات)',
       clearSearchAria: 'مسح البحث',
       searchIconAria: 'بحث',
       searchBtn: '🔍 بحث',
@@ -1668,14 +1660,12 @@
     qClear.setAttribute('aria-label', t('clearSearchAria'));
     qSearchIcon.setAttribute('aria-label', t('searchIconAria'));
     searchBtn.textContent = t('searchBtn');
-    if(searchGoogleDriveLabel) searchGoogleDriveLabel.textContent = t('searchGoogleDrive');
     const poweredEl = document.querySelector('.powered');
     if(poweredEl) poweredEl.textContent = t('poweredBy');
     setNavText(advancedSearchBtn, t('advancedSearchBtn'));
     const instructionsLabel = importantInstructionsBtn.querySelector('span'); if(instructionsLabel) instructionsLabel.textContent = t('importantInstructionsBtn');
     scanBtn.textContent = t('scanBtn');
     ocrBtn.textContent = t('ocrBtn');
-    testDeconentBtn.textContent = t('testDeconentBtn');
     setNavText(importantLinksBtn, t('importantLinksBtn'));
     const recentTabBtn = homeTabsEl.querySelector('[data-tab="recent"]');
     if(recentTabBtn) setNavText(recentTabBtn, t('tabRecent'));
@@ -3490,7 +3480,7 @@
   // عند تحديد Search in Files by Google Drive ثم الضغط على Search،
   // يفتح Google Drive مباشرةً ويبحث عن نفس عبارة البحث.
   function openGoogleDriveSearch(){
-    const term = qInput.value.trim();
+    const term = qInput.value.trim().replace(/^=\s*/, '');
     if(!term){
       setStatusKey('typeFirst');
       qInput.focus();
@@ -3504,7 +3494,7 @@
   // البحث بيتم بالكامل محليًا على الفهرس المخزن (allFolderIds + indexedFiles)
   // من غير أي طلبات جديدة لـ Google Drive - أسرع بكتير ومش بيستهلك quota الـ API
   async function runSearch(){
-    if(searchGoogleDrive && searchGoogleDrive.checked){ openGoogleDriveSearch(); return; }
+    if(qInput.value.trim().charAt(0) === '='){ openGoogleDriveSearch(); return; } // =كلمة → بحث داخل محتوى الملفات في Google Drive
     searchSuggestions.style.display = 'none';
     const term = qInput.value.trim();
     setActiveHomeTab(null);
@@ -3957,10 +3947,6 @@
     closeAdvancedMenu();
     window.open('https://elsayedb1318-star.github.io/important-instructions./', '_blank', 'noopener');
   });
-  testDeconentBtn.addEventListener('click', () => {
-    closeAdvancedMenu();
-    window.open('https://drive.google.com/drive/folders/1o2UwDHE3CCn11td1ewQpRW0iYCtGyb09', '_blank', 'noopener');
-  });
   function closeLinksModal(){ linksModalOverlay.style.display = 'none'; }
   importantLinksBtn.addEventListener('click', () => { closeAdvancedMenu(); linksModalOverlay.style.display = 'flex'; });
   linksModalClose.addEventListener('click', closeLinksModal);
@@ -4062,7 +4048,7 @@
   // نفسه (من غير أي طلب شبكة إضافي)
   function updateSearchSuggestions(){
     const query = qInput.value.trim().toLowerCase();
-    if(query.length < 2 || !indexedFiles || !indexedFiles.length){
+    if(query.charAt(0) === '=' || query.length < 2 || !indexedFiles || !indexedFiles.length){
       searchSuggestions.style.display = 'none';
       searchSuggestions.innerHTML = '';
       return;
